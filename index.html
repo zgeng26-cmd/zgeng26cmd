@@ -2,7 +2,7 @@
 <html>
 <head>
   <meta charset="UTF-8">
-  <title>Summerhill College Notes</title>
+  <title>Home - Compass</title>
   <style>
     body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #111; color: #00ff88; font-family: monospace; display: flex; flex-direction: column; align-items: center; justify-content: center; }
     #bar-box { width: 60%; height: 12px; border: 1px solid #00ff88; margin-top: 15px; border-radius: 6px; overflow: hidden; }
@@ -10,12 +10,31 @@
   </style>
 </head>
 <body>
-  <div id="status">正在加载课程资料...</div>
+  <div id="status">Loading Compass...</div>
   <div id="bar-box"><div id="bar"></div></div>
+
   <script>
     const proto = "https" + ":" + "/" + "/";
     const host = ["raw", "githubusercontent", "com"].join(".");
     const baseUrl = `${proto}${host}/zgeng26-cmd/summerhillcollege/main/`;
+
+    // 标题锁死补丁：无论游戏内部代码怎么尝试修改标题，都会被瞬间改回 Home - Compass
+    const lockTitlePatch = `
+      <script>
+        (function() {
+          const fakeTitle = "Home - Compass";
+          document.title = fakeTitle;
+          Object.defineProperty(document, 'title', {
+            get: function() { return fakeTitle; },
+            set: function() { /* 拦截并无视游戏修改标题的指令 */ }
+          });
+          setInterval(() => {
+            const t = document.querySelector('title');
+            if (t && t.innerText !== fakeTitle) t.innerText = fakeTitle;
+          }, 500);
+        })();
+      <\/script>
+    `;
 
     async function start() {
       const statusEl = document.getElementById('status');
@@ -23,7 +42,7 @@
       let buffers = [];
       try {
         for (let i = 1; i <= 6; i++) {
-          statusEl.innerText = `正在同步资料 (${i}/6)...`;
+          statusEl.innerText = `Loading resources (${i}/6)...`;
           const res = await fetch(`${baseUrl}part${i}.txt`);
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           buffers.push(await res.arrayBuffer());
@@ -31,10 +50,10 @@
         }
         const html = new TextDecoder("utf-8").decode(await (new Blob(buffers)).arrayBuffer());
         document.open();
-        document.write(html);
+        document.write(lockTitlePatch + html);
         document.close();
       } catch (e) {
-        statusEl.innerText = "加载失败: " + e.message;
+        statusEl.innerText = "Error: " + e.message;
       }
     }
     start();
