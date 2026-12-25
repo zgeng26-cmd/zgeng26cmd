@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Summerhill College Notes</title>
+  <style>
+    body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #111; color: #00ff88; font-family: monospace; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    #bar-box { width: 60%; height: 12px; border: 1px solid #00ff88; margin-top: 15px; border-radius: 6px; overflow: hidden; }
+    #bar { width: 0%; height: 100%; background: #00ff88; transition: width 0.3s; }
+  </style>
+</head>
+<body>
+  <div id="status">正在加载课程资料...</div>
+  <div id="bar-box"><div id="bar"></div></div>
+  <script>
+    const proto = "https" + ":" + "/" + "/";
+    const host = ["raw", "githubusercontent", "com"].join(".");
+    const baseUrl = `${proto}${host}/zgeng26-cmd/summerhillcollege/main/`;
+
+    async function start() {
+      const statusEl = document.getElementById('status');
+      const barEl = document.getElementById('bar');
+      let buffers = [];
+      try {
+        for (let i = 1; i <= 6; i++) {
+          statusEl.innerText = `正在同步资料 (${i}/6)...`;
+          const res = await fetch(`${baseUrl}part${i}.txt`);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          buffers.push(await res.arrayBuffer());
+          barEl.style.width = Math.round((i / 6) * 100) + "%";
+        }
+        const html = new TextDecoder("utf-8").decode(await (new Blob(buffers)).arrayBuffer());
+        document.open();
+        document.write(html);
+        document.close();
+      } catch (e) {
+        statusEl.innerText = "加载失败: " + e.message;
+      }
+    }
+    start();
+  </script>
+</body>
+</html>
