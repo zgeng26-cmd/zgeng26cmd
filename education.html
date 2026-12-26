@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Home - Compass</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body, html { width: 100%; height: 100%; overflow: hidden; background: #f4f6f9; color: #333; display: flex; flex-direction: column; }
+    .navbar { background: #1b365d; color: #fff; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+    .navbar-brand { font-size: 18px; font-weight: 600; letter-spacing: 0.5px; }
+    .navbar-sub { font-size: 13px; color: #b0c4de; }
+    .container { flex: 1; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .card { background: #fff; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); width: 100%; max-width: 480px; padding: 28px; border-top: 4px solid #1b365d; }
+    .card-title { font-size: 18px; font-weight: 600; color: #1b365d; margin-bottom: 6px; }
+    .card-desc { font-size: 13px; color: #666; margin-bottom: 22px; }
+    .btn-group { display: flex; flex-direction: column; gap: 12px; }
+    .course-btn { width: 100%; padding: 14px 18px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; text-align: left; cursor: pointer; transition: all 0.2s; display: flex; justify-content: space-between; align-items: center; }
+    .course-btn:hover { background: #eef2ff; border-color: #1b365d; transform: translateY(-1px); }
+    .course-name { font-size: 15px; font-weight: 600; color: #1e293b; }
+    .course-meta { font-size: 12px; color: #64748b; margin-top: 2px; }
+    .badge { font-size: 11px; padding: 3px 8px; border-radius: 12px; background: #e2e8f0; color: #334155; font-weight: 600; }
+    .badge-ready { background: #dcfce7; color: #166534; }
+    #loader-view { display: none; text-align: center; padding: 20px 0; }
+    #status { font-size: 14px; font-weight: 500; color: #1b365d; margin-bottom: 12px; }
+    #bar-box { width: 100%; height: 10px; background: #e2e8f0; border-radius: 5px; overflow: hidden; }
+    #bar { width: 0%; height: 100%; background: #1b365d; transition: width 0.3s; }
+  </style>
+  <script>
+    // 网页刚打开的瞬间就用纯 Canvas 画一个深蓝色 Compass 圆形图标（完全不依赖外部链接，100% 有效）
+    function getCompassIcon() {
+      const c = document.createElement('canvas');
+      c.width = 32; c.height = 32;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#1b365d';
+      ctx.beginPath(); ctx.arc(16, 16, 15, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.moveTo(22, 10); ctx.lineTo(18, 18); ctx.lineTo(10, 22); ctx.lineTo(14, 14); ctx.closePath(); ctx.fill();
+      return c.toDataURL('image/png');
+    }
+    const initLink = document.createElement('link');
+    initLink.rel = 'icon';
+    initLink.href = getCompassIcon();
+    document.head.appendChild(initLink);
+  </script>
+</head>
+<body>
+
+  <div class="navbar">
+    <div class="navbar-brand">Compass School Manager</div>
+    <div class="navbar-sub">Summerhill College • Student Portal</div>
+  </div>
+
+  <div class="container">
+    <div class="card">
+      <div id="menu-view">
+        <div class="card-title">My Learning Resources</div>
+        <div class="card-desc">Select a module below to launch interactive session:</div>
+
+        <div class="btn-group">
+          <button class="course-btn" onclick="launchGame('summerhillcollege', 6)">
+            <div>
+              <div class="course-name">CSPE & Digital Media (26.3)</div>
+              <div class="course-meta">Room B12 • Core Module</div>
+            </div>
+            <span class="badge badge-ready">Ready</span>
+          </button>
+
+          <button class="course-btn" onclick="launchGame('modpack', 3)">
+            <div>
+              <div class="course-name">Applied Science Lab (Modpack)</div>
+              <div class="course-meta">Room S04 • Extension Pack</div>
+            </div>
+            <span class="badge">Module 2</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="loader-view">
+        <div id="status">Connecting to school server...</div>
+        <div id="bar-box"><div id="bar"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const user = "zgeng26-cmd";
+    const proto = "https" + ":" + "/" + "/";
+    const host = ["raw", "githubusercontent", "com"].join(".");
+
+    // 标题 + Canvas 图标双重锁死补丁：彻底消灭游戏内置的 Base64 流口水图标
+    const stealthPatch = `
+      <script>
+        (function() {
+          const tStr = "Home - Compass";
+          const c = document.createElement('canvas');
+          c.width = 32; c.height = 32;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#1b365d';
+          ctx.beginPath(); ctx.arc(16, 16, 15, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.moveTo(22, 10); ctx.lineTo(18, 18); ctx.lineTo(10, 22); ctx.lineTo(14, 14); ctx.closePath(); ctx.fill();
+          const fakeIcon = c.toDataURL('image/png');
+
+          function enforceStealth() {
+            if (document.title !== tStr) document.title = tStr;
+            document.querySelectorAll("link[rel*='icon']").forEach(el => {
+              if (el.href !== fakeIcon) el.remove();
+            });
+            if (!document.querySelector("link[rel='icon']") && document.head) {
+              const link = document.createElement('link');
+              link.rel = 'icon';
+              link.href = fakeIcon;
+              document.head.appendChild(link);
+            }
+          }
+
+          Object.defineProperty(document, 'title', { get: () => tStr, set: () => {} });
+          setInterval(enforceStealth, 300);
+        })();
+      <\/script>
+    `;
+
+    async function launchGame(repoName, totalParts) {
+      document.getElementById('menu-view').style.display = 'none';
+      document.getElementById('loader-view').style.display = 'block';
+
+      const statusEl = document.getElementById('status');
+      const barEl = document.getElementById('bar');
+      const baseUrl = `${proto}${host}/${user}/${repoName}/main/`;
+      let buffers = [];
+
+      try {
+        for (let i = 1; i <= totalParts; i++) {
+          statusEl.innerText = `Syncing module data (${i}/${totalParts})...`;
+          const res = await fetch(`${baseUrl}part${i}.txt`);
+          if (!res.ok) throw new Error(`HTTP ${res.status} - Module '${repoName}' not found`);
+          buffers.push(await res.arrayBuffer());
+          barEl.style.width = Math.round((i / totalParts) * 100) + "%";
+        }
+
+        statusEl.innerText = "Initializing workspace...";
+        const html = new TextDecoder("utf-8").decode(await (new Blob(buffers)).arrayBuffer());
+        
+        document.open();
+        document.write(stealthPatch + html);
+        document.close();
+      } catch (e) {
+        statusEl.style.color = "#dc2626";
+        statusEl.innerText = "Connection Error: " + e.message;
+      }
+    }
+  </script>
+</body>
+</html>
