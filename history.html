@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Home - Compass</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body, html { width: 100%; height: 100%; overflow: hidden; background: #f4f6f9; color: #333; display: flex; flex-direction: column; }
+    
+    /* 顶部 Compass 伪装导航栏 */
+    .navbar { background: #1b365d; color: #fff; padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 4px rgba(0,0,0,0.1); z-index: 10; }
+    .navbar-brand { font-size: 16px; font-weight: 600; }
+    .navbar-sub { font-size: 12px; color: #b0c4de; }
+
+    /* 主体课程卡片 */
+    .container { flex: 1; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .card { background: #fff; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); width: 100%; max-width: 500px; padding: 28px; border-top: 4px solid #b45309; }
+    .card-title { font-size: 18px; font-weight: 600; color: #92400e; margin-bottom: 6px; }
+    .card-desc { font-size: 13px; color: #666; margin-bottom: 20px; line-height: 1.5; }
+
+    /* 选择本地镜像按钮 */
+    .upload-box { border: 2px dashed #cbd5e1; border-radius: 8px; padding: 24px; text-align: center; background: #f8fafc; cursor: pointer; transition: all 0.2s; }
+    .upload-box:hover { border-color: #b45309; background: #fffbeb; }
+    .upload-title { font-size: 15px; font-weight: 600; color: #1e293b; margin-bottom: 4px; }
+    .upload-sub { font-size: 12px; color: #64748b; }
+    #rom-input { display: none; }
+
+    /* 快捷键对照提示表 */
+    .key-guide { margin-top: 18px; padding: 12px; background: #f1f5f9; border-radius: 6px; font-size: 12px; color: #475569; }
+    .key-guide strong { color: #1e293b; }
+
+    /* 模拟器全屏运行容器 */
+    #game-container { display: none; width: 100%; height: 100%; background: #000; }
+    #game { width: 100%; height: 100%; }
+  </style>
+  <script>
+    // 绘制深蓝色 Compass 指南针图标
+    (function() {
+      const c = document.createElement('canvas');
+      c.width = 32; c.height = 32;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#1b365d';
+      ctx.beginPath(); ctx.arc(16, 16, 15, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.moveTo(22, 10); ctx.lineTo(18, 18); ctx.lineTo(10, 22); ctx.lineTo(14, 14); ctx.closePath(); ctx.fill();
+      const link = document.createElement('link');
+      link.rel = 'icon';
+      link.href = c.toDataURL('image/png');
+      document.head.appendChild(link);
+    })();
+  </script>
+</head>
+<body>
+
+  <div class="navbar" id="top-bar">
+    <div class="navbar-brand">Compass School Manager</div>
+    <div class="navbar-sub">Modern History & Media Archive • Portal</div>
+  </div>
+
+  <div class="container" id="menu-view">
+    <div class="card">
+      <div class="card-title">1984 Urban Culture Simulation (PSP Core)</div>
+      <div class="card-desc">Select your local archive file (<strong>.iso</strong> or <strong>.cso</strong>) to initialize the WebAssembly workstation.</div>
+
+      <div class="upload-box" onclick="document.getElementById('rom-input').click()">
+        <div class="upload-title">📂 Click to Load Local Archive (.ISO / .CSO)</div>
+        <div class="upload-sub">Instant offline boot • Zero network lag • Auto-save enabled</div>
+        <input type="file" id="rom-input" accept=".iso,.cso,.pbp,.zip" onchange="bootEmulator(event)">
+      </div>
+
+      <div class="key-guide">
+        <strong>默认键盘映射（可在启动后底部菜单自定义）：</strong><br>
+        • 移动 / 转向：<strong>W A S D</strong>（或方向键）<br>
+        • 加速 / 确认 (✕)：<strong>Z</strong> &nbsp;|&nbsp; 刹车 / 攻击 (□)：<strong>X</strong><br>
+        • 抢车 / 互动 (△)：<strong>S</strong> &nbsp;|&nbsp; 切换武器 / 视角：<strong>Q / E</strong><br>
+        • 暂停菜单 (Start)：<strong>Enter</strong>
+      </div>
+    </div>
+  </div>
+
+  <div id="game-container">
+    <div id="game"></div>
+  </div>
+
+  <script>
+    function bootEmulator(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const blobUrl = URL.createObjectURL(file);
+
+      document.getElementById('top-bar').style.display = 'none';
+      document.getElementById('menu-view').style.display = 'none';
+      document.getElementById('game-container').style.display = 'block';
+
+      // 配置开源 EmulatorJS (PPSSPP WebAssembly 内核)
+      window.EJS_player = "#game";
+      window.EJS_core = "psp";
+      window.EJS_gameName = "ViceCityStories";
+      window.EJS_gameUrl = blobUrl;
+      window.EJS_pathtodata = "https://emulatorjs.org";
+      window.EJS_startOnLoaded = true;
+      window.EJS_threads = false; // 关闭多线程以完美兼容无隔离头部的静态托管页
+
+      const script = document.createElement("script");
+      script.src = "https://emulatorjs.org";
+      document.body.appendChild(script);
+    }
+  </script>
+</body>
+</html>
