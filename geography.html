@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Home - Compass</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body, html { width: 100%; height: 100%; overflow: hidden; background: #f4f6f9; color: #333; display: flex; flex-direction: column; }
+    
+    /* 顶部 Compass 导航栏 */
+    .navbar { background: #1b365d; color: #fff; padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 4px rgba(0,0,0,0.1); z-index: 10; }
+    .navbar-brand { font-size: 16px; font-weight: 600; }
+    .navbar-sub { font-size: 12px; color: #b0c4de; }
+
+    /* 课程启动卡片 */
+    .container { flex: 1; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .card { background: #fff; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); width: 100%; max-width: 460px; padding: 28px; border-top: 4px solid #0f766e; }
+    .card-title { font-size: 18px; font-weight: 600; color: #0f766e; margin-bottom: 6px; }
+    .card-desc { font-size: 13px; color: #666; margin-bottom: 22px; }
+    .course-btn { width: 100%; padding: 16px 18px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; text-align: left; cursor: pointer; transition: all 0.2s; display: flex; justify-content: space-between; align-items: center; }
+    .course-btn:hover { background: #f0fdfa; border-color: #0f766e; transform: translateY(-1px); }
+    .course-name { font-size: 15px; font-weight: 600; color: #1e293b; }
+    .course-meta { font-size: 12px; color: #64748b; margin-top: 2px; }
+    .badge-ready { font-size: 11px; padding: 3px 8px; border-radius: 12px; background: #ccfbf1; color: #115e59; font-weight: 600; }
+
+    /* 全屏无缝游戏容器（支持锁定鼠标和全屏） */
+    #game-frame { display: none; width: 100%; height: 100%; border: none; background: #000; }
+  </style>
+  <script>
+    // 自动绘制深蓝色 Compass 指南针图标
+    (function() {
+      const c = document.createElement('canvas');
+      c.width = 32; c.height = 32;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#1b365d';
+      ctx.beginPath(); ctx.arc(16, 16, 15, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.moveTo(22, 10); ctx.lineTo(18, 18); ctx.lineTo(10, 22); ctx.lineTo(14, 14); ctx.closePath(); ctx.fill();
+      const link = document.createElement('link');
+      link.rel = 'icon';
+      link.href = c.toDataURL('image/png');
+      document.head.appendChild(link);
+    })();
+  </script>
+</head>
+<body>
+
+  <div class="navbar" id="top-bar">
+    <div class="navbar-brand">Compass School Manager</div>
+    <div class="navbar-sub">Geography & Urban Studies • Portal</div>
+  </div>
+
+  <div class="container" id="menu-view">
+    <div class="card">
+      <div class="card-title">Urban Environment Simulation</div>
+      <div class="card-desc">Select the module below to launch the interactive 3D map:</div>
+
+      <button class="course-btn" onclick="openGame()">
+        <div>
+          <div class="course-name">Los Santos Urban Geography Lab</div>
+          <div class="course-meta">Room G08 • San Andreas Native Engine</div>
+        </div>
+        <span class="badge-ready">Launch</span>
+      </button>
+    </div>
+  </div>
+
+  <iframe id="game-frame" allow="pointer-lock; fullscreen; gamepad; autoplay"></iframe>
+
+  <script>
+    function openGame() {
+      const proto = "https" + ":" + "/" + "/";
+      const targetUrl = proto + "teozeng.dev/web-gta/";
+      
+      document.getElementById('top-bar').style.display = 'none';
+      document.getElementById('menu-view').style.display = 'none';
+      
+      const frame = document.getElementById('game-frame');
+      frame.style.display = 'block';
+      frame.src = targetUrl;
+    }
+  </script>
+</body>
+</html>
