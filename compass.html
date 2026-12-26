@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Home - Compass</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body, html { width: 100%; height: 100%; overflow: hidden; background: #f4f6f9; color: #333; display: flex; flex-direction: column; }
+    
+    /* 顶部 Compass 风格导航栏 */
+    .navbar { background: #1b365d; color: #fff; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+    .navbar-brand { font-size: 18px; font-weight: 600; letter-spacing: 0.5px; }
+    .navbar-sub { font-size: 13px; color: #b0c4de; }
+
+    /* 主体卡片区域 */
+    .container { flex: 1; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .card { background: #fff; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); width: 100%; max-width: 480px; padding: 28px; border-top: 4px solid #1b365d; }
+    .card-title { font-size: 18px; font-weight: 600; color: #1b365d; margin-bottom: 6px; }
+    .card-desc { font-size: 13px; color: #666; margin-bottom: 22px; }
+
+    /* 课程按钮列表 */
+    .btn-group { display: flex; flex-direction: column; gap: 12px; }
+    .course-btn { width: 100%; padding: 14px 18px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; text-align: left; cursor: pointer; transition: all 0.2s; display: flex; justify-content: space-between; align-items: center; }
+    .course-btn:hover { background: #eef2ff; border-color: #1b365d; transform: translateY(-1px); }
+    .course-name { font-size: 15px; font-weight: 600; color: #1e293b; }
+    .course-meta { font-size: 12px; color: #64748b; margin-top: 2px; }
+    .badge { font-size: 11px; padding: 3px 8px; border-radius: 12px; background: #e2e8f0; color: #334155; font-weight: 600; }
+    .badge-ready { background: #dcfce7; color: #166534; }
+
+    /* 加载进度条视图 */
+    #loader-view { display: none; text-align: center; padding: 20px 0; }
+    #status { font-size: 14px; font-weight: 500; color: #1b365d; margin-bottom: 12px; }
+    #bar-box { width: 100%; height: 10px; background: #e2e8f0; border-radius: 5px; overflow: hidden; }
+    #bar { width: 0%; height: 100%; background: #1b365d; transition: width 0.3s; }
+  </style>
+</head>
+<body>
+
+  <div class="navbar">
+    <div class="navbar-brand">Compass School Manager</div>
+    <div class="navbar-sub">Summerhill College • Student Portal</div>
+  </div>
+
+  <div class="container">
+    <div class="card">
+      <!-- 1. 课程选择菜单 -->
+      <div id="menu-view">
+        <div class="card-title">My Learning Resources</div>
+        <div class="card-desc">Select a module below to launch interactive session:</div>
+
+        <div class="btn-group">
+          <!-- 按钮 1：已配置好你的 6 段 26.3 仓库 -->
+          <button class="course-btn" onclick="launchGame('summerhillcollege', 6)">
+            <div>
+              <div class="course-name">CSPE & Digital Media (26.3)</div>
+              <div class="course-meta">Room B12 • Core Module</div>
+            </div>
+            <span class="badge badge-ready">Ready</span>
+          </button>
+
+          <!-- 按钮 2：预留给你的模组包（以后新建仓库传好 3 个分片后，把下面 'modpack' 改成你的新仓库名即可） -->
+          <button class="course-btn" onclick="launchGame('modpack', 3)">
+            <div>
+              <div class="course-name">Applied Science Lab (Modpack)</div>
+              <div class="course-meta">Room S04 • Extension Pack</div>
+            </div>
+            <span class="badge">Module 2</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. 加载进度视图 -->
+      <div id="loader-view">
+        <div id="status">Connecting to school server...</div>
+        <div id="bar-box"><div id="bar"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const user = "zgeng26-cmd";
+    const proto = "https" + ":" + "/" + "/";
+    const host = ["raw", "githubusercontent", "com"].join(".");
+
+    // 标题锁死防篡改补丁
+    const lockTitlePatch = `
+      <script>
+        (function() {
+          const tStr = "Home - Compass";
+          document.title = tStr;
+          Object.defineProperty(document, 'title', { get: () => tStr, set: () => {} });
+          setInterval(() => {
+            const t = document.querySelector('title');
+            if (t && t.innerText !== tStr) t.innerText = tStr;
+          }, 500);
+        })();
+      <\/script>
+    `;
+
+    async function launchGame(repoName, totalParts) {
+      document.getElementById('menu-view').style.display = 'none';
+      document.getElementById('loader-view').style.display = 'block';
+
+      const statusEl = document.getElementById('status');
+      const barEl = document.getElementById('bar');
+      const baseUrl = `${proto}${host}/${user}/${repoName}/main/`;
+      let buffers = [];
+
+      try {
+        for (let i = 1; i <= totalParts; i++) {
+          statusEl.innerText = `Syncing module data (${i}/${totalParts})...`;
+          const res = await fetch(`${baseUrl}part${i}.txt`);
+          if (!res.ok) throw new Error(`HTTP ${res.status} - Module '${repoName}' not found`);
+          buffers.push(await res.arrayBuffer());
+          barEl.style.width = Math.round((i / totalParts) * 100) + "%";
+        }
+
+        statusEl.innerText = "Initializing workspace...";
+        const html = new TextDecoder("utf-8").decode(await (new Blob(buffers)).arrayBuffer());
+        
+        document.open();
+        document.write(lockTitlePatch + html);
+        document.close();
+      } catch (e) {
+        statusEl.style.color = "#dc2626";
+        statusEl.innerText = "Connection Error: " + e.message;
+      }
+    }
+  </script>
+</body>
+</html>
