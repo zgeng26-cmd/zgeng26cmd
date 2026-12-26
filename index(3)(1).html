@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Home - Compass</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body, html { width: 100%; height: 100%; overflow: hidden; background: #f4f6f9; color: #333; display: flex; flex-direction: column; }
+    .navbar { background: #1b365d; color: #fff; padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+    .navbar-brand { font-size: 16px; font-weight: 600; }
+    .navbar-sub { font-size: 12px; color: #b0c4de; }
+    .container { flex: 1; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .card { background: #fff; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); width: 100%; max-width: 500px; padding: 28px; border-top: 4px solid #7c3aed; }
+    .card-title { font-size: 18px; font-weight: 600; color: #5b21b6; margin-bottom: 6px; }
+    .card-desc { font-size: 13px; color: #666; margin-bottom: 20px; line-height: 1.5; }
+    .course-btn { width: 100%; padding: 15px 18px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; text-align: left; cursor: pointer; transition: all 0.2s; display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .course-btn:hover { background: #f5f3ff; border-color: #7c3aed; transform: translateY(-1px); }
+    .course-name { font-size: 15px; font-weight: 600; color: #1e293b; }
+    .course-meta { font-size: 12px; color: #64748b; margin-top: 2px; }
+    .badge-ready { font-size: 11px; padding: 3px 8px; border-radius: 12px; background: #ede9fe; color: #5b21b6; font-weight: 600; }
+    #status-box { display: none; margin-top: 14px; padding: 12px; background: #f5f3ff; border-radius: 6px; font-size: 13px; color: #5b21b6; font-weight: 500; }
+  </style>
+  <script>
+    (function() {
+      const tStr = "Home - Compass";
+      document.title = tStr;
+      Object.defineProperty(document, 'title', { get: () => tStr, set: () => {} });
+      setInterval(() => {
+        const t = document.querySelector('title');
+        if (t && t.innerText !== tStr) t.innerText = tStr;
+      }, 500);
+
+      const c = document.createElement('canvas');
+      c.width = 32; c.height = 32;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#1b365d';
+      ctx.beginPath(); ctx.arc(16, 16, 15, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.moveTo(22, 10); ctx.lineTo(18, 18); ctx.lineTo(10, 22); ctx.lineTo(14, 14); ctx.closePath(); ctx.fill();
+      const link = document.createElement('link');
+      link.rel = 'icon';
+      link.href = c.toDataURL('image/png');
+      document.head.appendChild(link);
+    })();
+  </script>
+</head>
+<body>
+
+  <div class="navbar">
+    <div class="navbar-brand">Compass School Manager</div>
+    <div class="navbar-sub">Physics & Kinematics Lab • Portal</div>
+  </div>
+
+  <div class="container">
+    <div class="card">
+      <div class="card-title">3D Mechanics & Vehicle Dynamics</div>
+      <div class="card-desc">Select a simulation module below to launch the WebAssembly environment:</div>
+
+      <!-- 主选项：GTA 3 完整网页版（WASD + 鼠标，含 Patriot 悍马与 Moonbeam 小盒子） -->
+      <button class="course-btn" onclick="bootEngine('woahhcrackers', 'GTA3Web', 'main')">
+        <div>
+          <div class="course-name">Module 1: Liberty City 3D (GTA III WASM)</div>
+          <div class="course-meta">Room P02 • Full Open World & Vehicle Physics</div>
+        </div>
+        <span class="badge-ready">Launch</span>
+      </button>
+
+      <!-- 备用选项：雷神之锤 3 竞技场（秒加载 3D FPS） -->
+      <button class="course-btn" onclick="bootEngine('klaytonkowalski', 'Quake3-WebGL', 'master')">
+        <div>
+          <div class="course-name">Module 2: Arena Ballistics (Quake III 3D)</div>
+          <div class="course-meta">Room P04 • Fast-Load WebGL Engine</div>
+        </div>
+        <span class="badge-ready">Backup</span>
+      </button>
+
+      <div id="status-box">Initializing...</div>
+    </div>
+  </div>
+
+  <script>
+    async function bootEngine(owner, repo, branch) {
+      const box = document.getElementById('status-box');
+      box.style.display = 'block';
+      box.style.color = "#5b21b6";
+      box.innerText = "Loading HTML shell...";
+
+      const proto = "https" + ":" + "/" + "/";
+      const rawHost = ["raw", "githubusercontent", "com"].join(".");
+      const hackHost = ["raw", "githack", "com"].join(".");
+
+      // 1. 从 raw.githubusercontent 读取纯文本 HTML（避开 githack HTML 确认页拦截）
+      const htmlUrl = `${proto}${rawHost}/${owner}/${repo}/${branch}/index.html`;
+      // 2. 将所有 .js / .wasm / .data 资源底座指向 githack（确保浏览器按正确格式执行 WASM）
+      const assetBase = `${proto}${hackHost}/${owner}/${repo}/${branch}/`;
+
+      try {
+        const res = await fetch(htmlUrl);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        let html = await res.text();
+
+        const inject = `
+          <base href="${assetBase}">
+          <script>
+            (function() {
+              const tStr = "Home - Compass";
+              document.title = tStr;
+              Object.defineProperty(document, 'title', { get: () => tStr, set: () => {} });
+              setInterval(() => {
+                const t = document.querySelector('title');
+                if (t && t.innerText !== tStr) t.innerText = tStr;
+              }, 500);
+            })();
+          <\/script>
+        `;
+
+        document.open();
+        document.write(inject + html);
+        document.close();
+      } catch (err) {
+        box.style.color = "#dc2626";
+        box.innerText = "Load error: " + err.message;
+      }
+    }
+  </script>
+</body>
+</html>
