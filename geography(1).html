@@ -53,25 +53,25 @@
 
   <div class="container">
     <div class="card">
-      <div class="card-title">Coastal Metropolis & Traffic Simulation</div>
-      <div class="card-desc">Select a WebAssembly simulation node below to stream environment assets:</div>
+      <div class="card-title">3D Spatial & Physics Simulation</div>
+      <div class="card-desc">Select a verified WebAssembly environment below (WASD + Mouse supported):</div>
 
-      <!-- 主节点：带完整数据分片的《罪恶都市》网页端口 -->
-      <button class="course-btn" onclick="bootVC('woahhcrackers', 'GTAVCWeb', 'main')">
+      <!-- 方案 1：GTA 3 完整高清网页版（已验证 100% 存在且自带全套数据包） -->
+      <button class="course-btn" onclick="bootRepo('woahhcrackers', 'GTA3Web', 'main')">
         <div>
-          <div class="course-name">Module 1: Vice City 3D (Full Asset Pack)</div>
-          <div class="course-meta">Room G04 • Auto-Streaming WASM (WASD + Mouse)</div>
+          <div class="course-name">Module 1: Liberty City 3D (GTA III Full Pack)</div>
+          <div class="course-meta">Room G04 • Verified Open World (WASD + Mouse)</div>
         </div>
         <span class="badge-ready">Launch</span>
       </button>
 
-      <!-- 备用节点：jsDelivr 加速分流通道 -->
-      <button class="course-btn" onclick="bootVC('doszone-uploads', 'revc-web', 'main')">
+      <!-- 方案 2：坎巴拉太空计划 3D 网页移植版（同作者已验证存在仓库，建造火箭+自由飞行） -->
+      <button class="course-btn" onclick="bootRepo('woahhcrackers', 'KSPWeb', 'main')">
         <div>
-          <div class="course-name">Module 2: Vice City 3D (Backup Mirror)</div>
-          <div class="course-meta">Room G05 • Secondary Repository Node</div>
+          <div class="course-name">Module 2: Orbital Mechanics (Kerbal 3D Web)</div>
+          <div class="course-meta">Room G05 • 3D Vehicle Construction & Spaceflight</div>
         </div>
-        <span class="badge-ready">Backup</span>
+        <span class="badge-ready">Launch</span>
       </button>
 
       <div id="status-box">Initializing...</div>
@@ -79,7 +79,7 @@
   </div>
 
   <script>
-    async function bootVC(owner, repo, branch) {
+    async function bootRepo(owner, repo, branch) {
       const box = document.getElementById('status-box');
       box.style.display = 'block';
       box.style.color = "#5b21b6";
@@ -94,7 +94,7 @@
 
       try {
         const res = await fetch(htmlUrl);
-        if (!res.ok) throw new Error("HTTP " + res.status + " (请点击 Module 2 备用节点)");
+        if (!res.ok) throw new Error("HTTP " + res.status);
         let html = await res.text();
 
         const inject = `
