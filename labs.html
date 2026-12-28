@@ -23,12 +23,9 @@
     #status { font-size: 14px; font-weight: 500; color: #0369a1; margin-bottom: 12px; }
     #bar-box { width: 100%; height: 10px; background: #e2e8f0; border-radius: 5px; overflow: hidden; }
     #bar { width: 0%; height: 100%; background: #0284c7; transition: width 0.3s; }
-    
-    /* 全屏隔离游戏容器 */
     #game-frame { display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; border: none; z-index: 9999; background: #000; }
   </style>
   <script>
-    // 自动绘制深蓝色 Compass 指南针图标（父页面永远不被覆盖）
     (function() {
       const c = document.createElement('canvas');
       c.width = 32; c.height = 32;
@@ -109,11 +106,13 @@
         }
 
         statusEl.innerText = "Allocating clean sandbox memory...";
-        let html = new TextDecoder("utf-8").decode(new Blob(buffers));
+        let combined = await (new Blob(buffers)).arrayBuffer();
         buffers.length = 0;
         buffers = null;
 
-        // 隐藏外壳，启动全屏 iframe（拥有全新独立 JS 内存池 + 同源永久存档 + 父级标题绝对锁死）
+        let html = new TextDecoder("utf-8").decode(combined);
+        combined = null;
+
         const frame = document.getElementById('game-frame');
         frame.style.display = 'block';
         const doc = frame.contentWindow.document;
@@ -122,7 +121,6 @@
         html = null;
         doc.close();
 
-        // 清理父页面多余 DOM 节点并自动聚焦游戏窗口
         document.getElementById('main-box').remove();
         document.getElementById('top-nav').remove();
         frame.focus();
