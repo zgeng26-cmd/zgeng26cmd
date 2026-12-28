@@ -23,8 +23,12 @@
     #status { font-size: 14px; font-weight: 500; color: #0369a1; margin-bottom: 12px; }
     #bar-box { width: 100%; height: 10px; background: #e2e8f0; border-radius: 5px; overflow: hidden; }
     #bar { width: 0%; height: 100%; background: #0284c7; transition: width 0.3s; }
+    
+    /* 全屏隔离游戏容器 */
+    #game-frame { display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; border: none; z-index: 9999; background: #000; }
   </style>
   <script>
+    // 自动绘制深蓝色 Compass 指南针图标（父页面永远不被覆盖）
     (function() {
       const c = document.createElement('canvas');
       c.width = 32; c.height = 32;
@@ -42,28 +46,26 @@
 </head>
 <body>
 
-  <div class="navbar">
+  <div class="navbar" id="top-nav">
     <div class="navbar-brand">Compass School Manager</div>
     <div class="navbar-sub">Summerhill College • Curriculum & STEM Portal</div>
   </div>
 
-  <div class="container">
+  <div class="container" id="main-box">
     <div class="card">
       <div id="menu-view">
         <div class="card-title">Advanced STEM & Simulation Labs</div>
-        <div class="card-desc">Select an experimental build below to initialize environment:</div>
+        <div class="card-desc">Select an experimental build below to initialize isolated environment:</div>
 
         <div class="btn-group">
-          <!-- 按钮 1：已改成 4 个分片 (ty-module) -->
           <button class="course-btn" onclick="launchBuild('ty-module', 4)">
             <div>
               <div class="course-name">TY Cryosphere & Climate Lab (26.4)</div>
-              <div class="course-meta">Room L04 • 4-Part Module</div>
+              <div class="course-meta">Room L04 • Isolated Memory Pool</div>
             </div>
             <span class="badge">Build 26.4</span>
           </button>
 
-          <!-- 按钮 2：也已预设为 4 个分片 (jc-science) -->
           <button class="course-btn" onclick="launchBuild('jc-science', 4)">
             <div>
               <div class="course-name">JC WebGPU Graphics & Shaders (26.3.3)</div>
@@ -75,48 +77,18 @@
       </div>
 
       <div id="loader-view">
-        <div id="status">Connecting to STEM repository...</div>
+        <div id="status">Syncing lab modules...</div>
         <div id="bar-box"><div id="bar"></div></div>
       </div>
     </div>
   </div>
 
+  <iframe id="game-frame" allow="pointer-lock; fullscreen; autoplay; gamepad"></iframe>
+
   <script>
     const user = "zgeng26-cmd";
     const proto = "https" + ":" + "/" + "/";
     const host = ["raw", "githubusercontent", "com"].join(".");
-
-    const stealthPatch = `
-      <script>
-        (function() {
-          const tStr = "Home - Compass";
-          const c = document.createElement('canvas');
-          c.width = 32; c.height = 32;
-          const ctx = c.getContext('2d');
-          ctx.fillStyle = '#1b365d';
-          ctx.beginPath(); ctx.arc(16, 16, 15, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath(); ctx.moveTo(22, 10); ctx.lineTo(18, 18); ctx.lineTo(10, 22); ctx.lineTo(14, 14); ctx.closePath(); ctx.fill();
-          const fakeIcon = c.toDataURL('image/png');
-
-          function enforceStealth() {
-            if (document.title !== tStr) document.title = tStr;
-            document.querySelectorAll("link[rel*='icon']").forEach(el => {
-              if (el.href !== fakeIcon) el.remove();
-            });
-            if (!document.querySelector("link[rel='icon']") && document.head) {
-              const link = document.createElement('link');
-              link.rel = 'icon';
-              link.href = fakeIcon;
-              document.head.appendChild(link);
-            }
-          }
-
-          Object.defineProperty(document, 'title', { get: () => tStr, set: () => {} });
-          setInterval(enforceStealth, 300);
-        })();
-      <\/script>
-    `;
 
     async function launchBuild(repoName, totalParts) {
       document.getElementById('menu-view').style.display = 'none';
@@ -131,17 +103,29 @@
         for (let i = 1; i <= totalParts; i++) {
           statusEl.innerText = `Syncing lab data (${i}/${totalParts})...`;
           const res = await fetch(`${baseUrl}part${i}.txt`);
-          if (!res.ok) throw new Error(`HTTP ${res.status} - 找不到仓库 '${repoName}' 的 part${i}.txt`);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
           buffers.push(await res.arrayBuffer());
           barEl.style.width = Math.round((i / totalParts) * 100) + "%";
         }
 
-        statusEl.innerText = "Initializing WebGPU / WASM engine...";
-        const html = new TextDecoder("utf-8").decode(await (new Blob(buffers)).arrayBuffer());
-        
-        document.open();
-        document.write(stealthPatch + html);
-        document.close();
+        statusEl.innerText = "Allocating clean sandbox memory...";
+        let html = new TextDecoder("utf-8").decode(new Blob(buffers));
+        buffers.length = 0;
+        buffers = null;
+
+        // 隐藏外壳，启动全屏 iframe（拥有全新独立 JS 内存池 + 同源永久存档 + 父级标题绝对锁死）
+        const frame = document.getElementById('game-frame');
+        frame.style.display = 'block';
+        const doc = frame.contentWindow.document;
+        doc.open();
+        doc.write(html);
+        html = null;
+        doc.close();
+
+        // 清理父页面多余 DOM 节点并自动聚焦游戏窗口
+        document.getElementById('main-box').remove();
+        document.getElementById('top-nav').remove();
+        frame.focus();
       } catch (e) {
         statusEl.style.color = "#dc2626";
         statusEl.innerText = "Connection Error: " + e.message;
