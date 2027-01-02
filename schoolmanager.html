@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Home - School Manager</title>
+  <style>
+    body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #0f172a; color: #38bdf8; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    #bar-box { width: 60%; max-width: 420px; height: 10px; border: 1px solid #38bdf8; margin-top: 15px; border-radius: 6px; overflow: hidden; background: #1e293b; }
+    #bar { width: 0%; height: 100%; background: #38bdf8; transition: width 0.3s; }
+  </style>
+  <script>
+    // 自动绘制深绿/蓝调 School Manager 系统图标
+    (function() {
+      const c = document.createElement('canvas');
+      c.width = 32; c.height = 32;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#0f766e';
+      ctx.beginPath(); ctx.roundRect(2, 2, 28, 28, 6); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 18px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('S', 16, 17);
+      const link = document.createElement('link');
+      link.rel = 'icon';
+      link.href = c.toDataURL('image/png');
+      document.head.appendChild(link);
+    })();
+  </script>
+</head>
+<body>
+  <div id="status">Connecting to School Manager...</div>
+  <div id="bar-box"><div id="bar"></div></div>
+
+  <script>
+    // ================= 专属配置区 =================
+    const CONFIG = {
+      repo: "schoolmanager",               // 1. 存放 part 文件的新仓库名
+      totalParts: 6,                       // 2. 一共 6 个 part 文件
+      fakeTitle: "Home - School Manager"   // 3. 锁死的标签页伪装标题
+    };
+    // ==============================================
+
+    const user = "zgeng26-cmd";
+    const proto = "https" + ":" + "/" + "/";
+    const host = ["raw", "githubusercontent", "com"].join(".");
+    const baseUrl = `${proto}${host}/${user}/${CONFIG.repo}/main/`;
+
+    const lockTitlePatch = `
+      <script>
+        (function() {
+          const tStr = "${CONFIG.fakeTitle}";
+          document.title = tStr;
+          Object.defineProperty(document, 'title', { get: () => tStr, set: () => {} });
+          setInterval(() => {
+            const t = document.querySelector('title');
+            if (t && t.innerText !== tStr) t.innerText = tStr;
+          }, 500);
+        })();
+      <\/script>
+    `;
+
+    async function start() {
+      const statusEl = document.getElementById('status');
+      const barEl = document.getElementById('bar');
+      let buffers = [];
+      try {
+        for (let i = 1; i <= CONFIG.totalParts; i++) {
+          statusEl.innerText = `Syncing portal modules (${i}/${CONFIG.totalParts})...`;
+          const res = await fetch(`${baseUrl}part${i}.txt`);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          buffers.push(await res.arrayBuffer());
+          barEl.style.width = Math.round((i / CONFIG.totalParts) * 100) + "%";
+        }
+        statusEl.innerText = "Allocating sandbox environment...";
+        let combined = await (new Blob(buffers)).arrayBuffer();
+        buffers.length = 0;
+        buffers = null;
+
+        let html = new TextDecoder("utf-8").decode(combined);
+        combined = null;
+
+        document.open();
+        document.write(lockTitlePatch + html);
+        html = null;
+        document.close();
+      } catch (e) {
+        statusEl.style.color = "#f87171";
+        statusEl.innerText = "Connection Error: " + e.message;
+      }
+    }
+    start();
+  </script>
+</body>
+</html>
